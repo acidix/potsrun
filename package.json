@@ -46,6 +46,9 @@
     "jest-environment-jsdom": "^29.7.0"
   },
   "overrides": {
-    "adm-zip": "^0.6.1"
+    "adm-zip": "^0.6.1",
+    "js-yaml@3": "^3.15.2",
+    "minimatch@10": "^11.0.10",
+    "uuid@10": "^11.1.1"
   }
 }
