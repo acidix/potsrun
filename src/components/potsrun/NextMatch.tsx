@@ -238,11 +238,11 @@ export default function NextMatch() {
                     <div className="col-lg-5 col-md-5">
                       <h2>Nächster Donnerstagslauf</h2>
                       <span className="sub-title">
-                        {nextEvent !== null && "place" in nextEvent
+                        {"place" in nextEvent
                           ? nextEvent.place
                           : "Noch nicht klar"}{" "}
                         -{" "}
-                        {nextEvent !== null && "date" in nextEvent
+                        {"date" in nextEvent
                           ? moment(nextEvent.date).format("DD.MM.YYYY")
                           : "Noch nicht klar"}
                       </span>
