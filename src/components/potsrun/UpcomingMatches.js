@@ -4,7 +4,6 @@ import React from "react";
 import moment from "moment";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Navigation } from "swiper/modules";
-import Image from "next/image";
 import Link from "next/link";
 
 const UpcomingMatches = (props) => {

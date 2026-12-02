@@ -9,16 +9,6 @@ import moment from "moment";
 const BlogPost = (props) => {
   let postsList = [];
 
-  const components = {
-    types: {
-      code: (props) => (
-        <pre data-language={props.node.language}>
-          <code>{props.node.code}</code>
-        </pre>
-      ),
-    },
-  };
-
   if ("posts" in props && props.posts.length > 0) {
     props.posts.forEach(function (post, i) {
       postsList.push(

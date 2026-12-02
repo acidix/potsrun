@@ -1,8 +1,8 @@
 const fs = require("fs");
 const { parse } = require("node-html-parser");
 const { createClient } = require("@sanity/client");
-const { from, of } = require("rxjs");
-const { concatMap, tap, delay } = require("rxjs/operators");
+const { from } = require("rxjs");
+const { concatMap, tap } = require("rxjs/operators");
 const https = require("https");
 const { v4: uuidv4 } = require("uuid");
 const path = require("path");
