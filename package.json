@@ -25,11 +25,11 @@
     "moment": "^2.31.0",
     "moment-timezone": "^0.6.6",
     "next": "^16.5.0",
-    "next-sanity": "^12.2.1",
+    "next-sanity": "^13.5.2",
     "react": "^19.3.1",
     "react-anchor-link-smooth-scroll": "^1.0.12",
     "react-dom": "^19.3.1",
-    "sanity": "^5.31.2",
+    "sanity": "^6.27.0",
     "styled-components": "^6.7.0",
     "swiper": "^12.2.0"
   },
