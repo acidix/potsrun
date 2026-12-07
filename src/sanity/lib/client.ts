@@ -1,4 +1,4 @@
-import {createClient, type QueryParams} from 'next-sanity'
+import {createClient, type QueryParams, type QueryWithoutParams} from 'next-sanity'
 import { apiVersion, dataset, projectId } from '../env'
 import imageUrlBuilder from '@sanity/image-url'
 
@@ -19,11 +19,11 @@ export async function sanityFetch<const QueryString extends string>({
   tags = [],
 }: {
   query: QueryString
-  params?: QueryParams
+  params?: QueryParams | QueryWithoutParams
   revalidate?: number | false
   tags?: string[]
 }) {
-  return client.fetch(query, params, {
+  return client.fetch(query as string, params as QueryParams, {
     next: {
       revalidate: tags.length ? false : revalidate, // for simple, time-based revalidation
       tags, // for tag-based revalidation
