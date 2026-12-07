@@ -21,7 +21,7 @@
     "@sanity/image-url": "^2.2.0",
     "@sanity/vision": "^6.27.0",
     "aos": "^2.3.4",
-    "fslightbox-react": "^1.7.6",
+    "fslightbox-react": "^2.1.1",
     "moment": "^2.31.0",
     "moment-timezone": "^0.6.6",
     "next": "^16.5.0",
