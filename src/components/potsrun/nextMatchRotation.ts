@@ -1,3 +1,4 @@
+import type { SanityImageSource } from "@sanity/image-url";
 import moment from "moment-timezone";
 
 // Rotation logic for the Thursday club run locations.
@@ -84,7 +85,7 @@ export type ClubEvent = {
   place?: string;
   skipEvent?: boolean;
   skipReason?: string;
-  image?: unknown;
+  image?: SanityImageSource;
   lat?: number;
   lng?: number;
 };
@@ -92,7 +93,7 @@ export type ClubEvent = {
 export type ScheduledRun = {
   date: string;
   place?: string;
-  image?: unknown;
+  image?: SanityImageSource;
   lat?: number;
   lng?: number;
   skipped: boolean;
@@ -108,7 +109,12 @@ function berlinDay(date: string | moment.Moment): string {
 // Events on other weekdays are ignored. Skipped runs keep their rotation
 // location so it can be shown struck through.
 export function buildSchedule<
-  L extends { place?: string; image?: unknown; lat?: number; lng?: number },
+  L extends {
+    place?: string;
+    image?: SanityImageSource;
+    lat?: number;
+    lng?: number;
+  },
 >(
   firstThursday: moment.Moment,
   weeks: number,
