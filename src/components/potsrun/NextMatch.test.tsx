@@ -1,10 +1,11 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
+import moment from "moment-timezone";
 import NextMatch from "./NextMatch";
 import { sanityFetch } from "../../sanity/lib/client";
 import {
   allClubEventLocationsQuery,
-  nextClubEventQuery,
+  upcomingClubEventsQuery,
 } from "../../sanity/lib/queries";
 
 jest.mock("../../sanity/lib/client", () => {
@@ -45,10 +46,17 @@ const LOCATIONS = [
 
 function mockData(events: unknown[] = [], locations = LOCATIONS) {
   mockSanityFetch.mockImplementation(({ query }: { query: string }) => {
-    if (query === nextClubEventQuery) return Promise.resolve(events);
+    if (query === upcomingClubEventsQuery) return Promise.resolve(events);
     if (query === allClubEventLocationsQuery) return Promise.resolve(locations);
     return Promise.resolve([]);
   });
+}
+
+function thursday(weeksAhead: number) {
+  const now = moment().tz("Europe/Berlin");
+  const next = now.clone().day(4).hour(19).minute(0).second(0);
+  if (next.isBefore(now)) next.add(7, "days");
+  return next.add(weeksAhead * 7, "days");
 }
 
 describe("NextMatch", () => {
@@ -57,12 +65,19 @@ describe("NextMatch", () => {
   });
 
   it("shows the upcoming Sanity event when one is scheduled", async () => {
-    const future = new Date(Date.now() + 1000 * 60 * 60 * 24 * 30).toISOString();
-    mockData([{ place: "Testplatz", date: future, lat: 52.4, lng: 13.0 }]);
+    mockData([
+      { place: "Testplatz", date: thursday(0).toISOString(), lat: 52.4, lng: 13.0 },
+    ]);
 
-    render(<NextMatch />);
+    const { container } = render(<NextMatch />);
 
-    expect(await screen.findByText(/Testplatz/)).toBeInTheDocument();
+    await screen.findByText("Nächster Donnerstagslauf");
+    expect(container.querySelector("h2 + .sub-title")).toHaveTextContent(
+      "Testplatz",
+    );
+    expect(
+      container.querySelector(".next-locations-item.is-current h3"),
+    ).toHaveTextContent("Testplatz");
   });
 
   it("falls back to the rotation when there are no events", async () => {
@@ -88,5 +103,45 @@ describe("NextMatch", () => {
     expect(
       await screen.findByText("Der nächste Termin wird bald bekannt gegeben.")
     ).toBeInTheDocument();
+  });
+
+  it("marks a skipped run and counts down to the next one", async () => {
+    mockData([
+      {
+        date: thursday(0).clone().startOf("day").toISOString(),
+        skipEvent: true,
+        skipReason: "Weihnachten",
+      },
+    ]);
+
+    const { container } = render(<NextMatch />);
+
+    const skippedDate = thursday(0).format("DD.MM.");
+    expect(
+      await screen.findByText(`Kein Lauf am ${skippedDate}`, { exact: false }),
+    ).toHaveTextContent(`Kein Lauf am ${skippedDate} · Weihnachten`);
+    expect(screen.getByText(/Fällt aus/)).toHaveTextContent(
+      "Fällt aus · Weihnachten",
+    );
+    expect(container.querySelector("h2 + .sub-title")).toHaveTextContent(
+      thursday(1).format("DD.MM.YYYY"),
+    );
+
+    const items = container.querySelectorAll(".next-locations-item");
+    expect(items).toHaveLength(4);
+    expect(items[0]).toHaveClass("is-skipped");
+    expect(items[0]).not.toHaveClass("is-current");
+    expect(items[0].querySelector("s")).not.toBeNull();
+    expect(items[1]).toHaveClass("is-current");
+  });
+
+  it("shows no skip notice when nothing is skipped", async () => {
+    mockData([]);
+
+    const { container } = render(<NextMatch />);
+
+    await screen.findByText("Nächster Donnerstagslauf");
+    expect(container.querySelector(".next-match-notice")).toBeNull();
+    expect(container.querySelector(".is-skipped")).toBeNull();
   });
 });

@@ -1,10 +1,14 @@
 import { defineQuery } from "next-sanity";
 
-export const nextClubEventQuery = defineQuery(
-  `*[_type == "clubEvent" && date >= now()] | order(date asc) [0..1] {
+export const upcomingClubEventsQuery = defineQuery(
+  `*[
+    _type == "clubEvent" &&
+    dateTime(date) > dateTime(now()) - 60*60*24*2
+  ] | order(date asc) [0..19] {
  "place": place->name,
   date,
   skipEvent,
+  skipReason,
   'image': place->image.asset,
   'lng': place->location.lng,
   'lat': place->location.lat,

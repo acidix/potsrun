@@ -1,3 +1,5 @@
+import moment from "moment-timezone";
+
 // Rotation logic for the Thursday club run locations.
 //
 // The 4-week cycle is defined by ROTATION_ORDER. This module is intentionally
@@ -73,4 +75,86 @@ export function findLocationByRotationIndex<T extends { place?: string }>(
   }
 
   return match ?? locations[rotationIndex] ?? null;
+}
+
+export const BERLIN_TIMEZONE = "Europe/Berlin";
+
+export type ClubEvent = {
+  date: string;
+  place?: string;
+  skipEvent?: boolean;
+  skipReason?: string;
+  image?: unknown;
+  lat?: number;
+  lng?: number;
+};
+
+export type ScheduledRun = {
+  date: string;
+  place?: string;
+  image?: unknown;
+  lat?: number;
+  lng?: number;
+  skipped: boolean;
+  reason?: string;
+};
+
+function berlinDay(date: string | moment.Moment): string {
+  return moment(date).tz(BERLIN_TIMEZONE).format("YYYY-MM-DD");
+}
+
+// Build the weekly Thursday schedule: a club event on the same Berlin
+// calendar day overrides the rotation for that week (as a run or as a skip).
+// Events on other weekdays are ignored. Skipped runs keep their rotation
+// location so it can be shown struck through.
+export function buildSchedule<
+  L extends { place?: string; image?: unknown; lat?: number; lng?: number },
+>(
+  firstThursday: moment.Moment,
+  weeks: number,
+  events: ClubEvent[],
+  locations: L[],
+): ScheduledRun[] {
+  const runs: ScheduledRun[] = [];
+
+  for (let i = 0; i < weeks; i++) {
+    const thursday = firstThursday.clone().add(i * 7, "days");
+    const event = events.find((e) => berlinDay(e.date) === berlinDay(thursday));
+    const rotation =
+      locations.length > 0
+        ? findLocationByRotationIndex(
+            locations,
+            getRotationIndex(thursday.isoWeek(), thursday.year()),
+          )
+        : null;
+
+    if (event?.skipEvent === true) {
+      runs.push({
+        date: thursday.toISOString(),
+        place: rotation?.place,
+        skipped: true,
+        reason: event.skipReason?.trim() || undefined,
+      });
+    } else if (event) {
+      runs.push({
+        date: event.date,
+        place: event.place,
+        image: event.image,
+        lat: event.lat,
+        lng: event.lng,
+        skipped: false,
+      });
+    } else if (rotation) {
+      runs.push({
+        date: thursday.toISOString(),
+        place: rotation.place,
+        image: rotation.image,
+        lat: rotation.lat,
+        lng: rotation.lng,
+        skipped: false,
+      });
+    }
+  }
+
+  return runs;
 }

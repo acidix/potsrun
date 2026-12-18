@@ -7,14 +7,14 @@ import { sanityFetch, urlFor } from "../../sanity/lib/client";
 import Link from "next/link";
 import {
   allClubEventLocationsQuery,
-  nextClubEventQuery,
+  upcomingClubEventsQuery,
 } from "../../sanity/lib/queries";
 import {
-  findLocationByRotationIndex,
-  getRotationIndex,
+  BERLIN_TIMEZONE,
+  buildSchedule,
+  type ClubEvent,
+  type ScheduledRun,
 } from "./nextMatchRotation";
-
-const BERLIN_TIMEZONE = "Europe/Berlin";
 
 // Get next Thursday at 19:00 Berlin time
 function getNextThursdayBerlin(): moment.Moment {
@@ -53,122 +53,48 @@ function getCountdown(targetDate: string | undefined, nowMs: number) {
 // Number of upcoming runs shown in the location strip
 const STRIP_RUN_COUNT = 4;
 
-type StripRun = {
-  date: string;
-  place: string;
-};
+// Weeks to look ahead for the next run that is not skipped
+const SCHEDULE_WEEKS = 8;
+
+function formatShortDate(date: string): string {
+  return moment(date).tz(BERLIN_TIMEZONE).format("DD.MM.");
+}
 
 export default function NextMatch() {
-  const [nextEvent, setNextEvent] = React.useState<any>(null);
-  const [stripRuns, setStripRuns] = React.useState<StripRun[]>([]);
+  const [schedule, setSchedule] = React.useState<ScheduledRun[]>([]);
   const [loading, setLoading] = React.useState(true);
 
   React.useEffect(() => {
-    async function fetchNextEvent() {
+    async function fetchSchedule() {
       try {
-        // Fetch up to 2 upcoming events so we can inspect the first and handle skip
-        const upcomingEvents: any[] = await sanityFetch({
-          query: nextClubEventQuery,
-        });
+        const [events, locations]: [ClubEvent[], any[]] = await Promise.all([
+          sanityFetch({ query: upcomingClubEventsQuery }),
+          sanityFetch({ query: allClubEventLocationsQuery }),
+        ]);
 
-        // Compute fallback Thursday regardless — needed for same-day comparison
-        const locations = await sanityFetch({
-          query: allClubEventLocationsQuery,
-        });
-
-        const nextThursday = getNextThursdayBerlin();
-        const weekNumber = nextThursday.isoWeek();
-        const year = nextThursday.year();
-
-        const getFallbackForThursday = (thursday: moment.Moment) => {
-          if (locations.length === 0) return null;
-          const wn = thursday.isoWeek();
-          const yr = thursday.year();
-          const rotationIndex = getRotationIndex(wn, yr);
-          return findLocationByRotationIndex(locations, rotationIndex);
-        };
-
-        // The strip follows the fixed rotation, starting with the run shown
-        // above (one week later if the next event is marked as skipped)
-        const stripStart =
-          upcomingEvents?.[0]?.skipEvent === true
-            ? nextThursday.clone().add(7, "days")
-            : nextThursday;
-        setStripRuns(
-          Array.from({ length: STRIP_RUN_COUNT }, (_, i) => {
-            const thursday = stripStart.clone().add(i * 7, "days");
-            const location = getFallbackForThursday(thursday);
-            return location
-              ? { date: thursday.toISOString(), place: location.place }
-              : null;
-          }).filter((run): run is StripRun => run !== null)
+        setSchedule(
+          buildSchedule(
+            getNextThursdayBerlin(),
+            SCHEDULE_WEEKS,
+            events ?? [],
+            locations ?? [],
+          ),
         );
-
-        if (upcomingEvents && upcomingEvents.length > 0) {
-          const firstEvent = upcomingEvents[0];
-
-          // If the event is marked as skipped, advance one week
-          if (firstEvent.skipEvent === true) {
-            const nextWeekThursday = nextThursday.clone().add(7, "days");
-            const fallback = getFallbackForThursday(nextWeekThursday);
-            if (!fallback) {
-              setNextEvent(null);
-              setLoading(false);
-              return;
-            }
-            setNextEvent({
-              date: nextWeekThursday.toISOString(),
-              ...fallback,
-            });
-            setLoading(false);
-            return;
-          }
-
-          // Check if the Sanity event is before the scheduled Thursday
-          // (e.g. someone entered a Monday event — don't skip the Thursday)
-          const sanityDate = moment(firstEvent.date).tz(BERLIN_TIMEZONE);
-          const isBeforeScheduledThursday = sanityDate.isBefore(nextThursday, "day");
-
-          if (isBeforeScheduledThursday) {
-            // Ignore the Sanity event and fall through to the rotation fallback below
-          } else {
-            // Same day as Thursday or a future different date — use Sanity event as-is
-            setNextEvent(firstEvent);
-            setLoading(false);
-            return;
-          }
-        }
-
-        // No upcoming Sanity events — use fallback rotation
-        if (locations.length === 0) {
-          setNextEvent(null);
-          setLoading(false);
-          return;
-        }
-
-        const rotationIndex = getRotationIndex(weekNumber, year);
-        const fallback = findLocationByRotationIndex(locations, rotationIndex);
-
-        if (!fallback) {
-          setNextEvent(null);
-          setLoading(false);
-          return;
-        }
-
-        setNextEvent({
-          date: nextThursday.toISOString(),
-          ...fallback,
-        });
       } catch (error) {
         console.error("Error fetching next event:", error);
-        setNextEvent(null);
+        setSchedule([]);
       } finally {
         setLoading(false);
       }
     }
 
-    fetchNextEvent();
+    fetchSchedule();
   }, []);
+
+  const nextIndex = schedule.findIndex((run) => !run.skipped);
+  const nextEvent = nextIndex === -1 ? null : schedule[nextIndex];
+  const skippedBefore = nextIndex === -1 ? [] : schedule.slice(0, nextIndex);
+  const stripRuns = schedule.slice(0, STRIP_RUN_COUNT);
 
   const [now, setNow] = React.useState(() => Date.now());
 
@@ -222,8 +148,9 @@ export default function NextMatch() {
   }
 
   const longestStripPlace = stripRuns.reduce(
-    (longest, run) => (run.place.length > longest.length ? run.place : longest),
-    ""
+    (longest, run) =>
+      (run.place ?? "").length > longest.length ? run.place ?? "" : longest,
+    "",
   );
 
   return (
@@ -236,15 +163,18 @@ export default function NextMatch() {
                 <div className="content">
                   <div className="row align-items-center">
                     <div className="col-lg-5 col-md-5">
+                      {skippedBefore.map((run) => (
+                        <p className="next-match-notice" key={run.date}>
+                          Kein Lauf am {formatShortDate(run.date)}
+                          {run.reason && <> · {run.reason}</>}
+                        </p>
+                      ))}
                       <h2>Nächster Donnerstagslauf</h2>
                       <span className="sub-title">
-                        {"place" in nextEvent
-                          ? nextEvent.place
-                          : "Noch nicht klar"}{" "}
-                        -{" "}
-                        {"date" in nextEvent
-                          ? moment(nextEvent.date).format("DD.MM.YYYY")
-                          : "Noch nicht klar"}
+                        {nextEvent.place ?? "Noch nicht klar"} -{" "}
+                        {moment(nextEvent.date)
+                          .tz(BERLIN_TIMEZONE)
+                          .format("DD.MM.YYYY")}
                       </span>
                     </div>
 
@@ -350,7 +280,7 @@ export default function NextMatch() {
               {stripRuns.map((run, index) => (
                 <div className="col-6 col-lg-3" key={run.date}>
                   <div
-                    className={`next-locations-item${index === 0 ? " is-current" : ""}`}
+                    className={`next-locations-item${index === nextIndex ? " is-current" : ""}${run.skipped ? " is-skipped" : ""}`}
                   >
                     <div className="text">
                       <span className="date">
@@ -358,7 +288,17 @@ export default function NextMatch() {
                           .tz(BERLIN_TIMEZONE)
                           .format("DD.MM.YYYY")}
                       </span>
-                      <h3>{run.place}</h3>
+                      {run.skipped ? (
+                        <>
+                          {run.place && <h3><s>{run.place}</s></h3>}
+                          <span className="skipped-label">
+                            Fällt aus
+                            {run.reason && <> · {run.reason}</>}
+                          </span>
+                        </>
+                      ) : (
+                        <h3>{run.place}</h3>
+                      )}
                       {/* Invisible copy of the longest name: gives every cell
                           the same text width, so all texts share one left edge
                           and the longest name appears centered */}
