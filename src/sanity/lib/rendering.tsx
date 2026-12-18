@@ -1,11 +1,28 @@
-import { PortableText, PortableTextReactComponents } from "next-sanity";
+import {
+  PortableText,
+  type PortableTextMarkComponentProps,
+  type PortableTextProps,
+  type PortableTextReactComponents,
+  type PortableTextTypeComponentProps,
+} from "next-sanity";
 import Image from "next/image";
 import { urlFor } from "./client";
 
-export function renderPortableText(blocks) {
+type ImageValue = {
+  _type: "image";
+  alt?: string;
+  asset?: { _ref?: string };
+};
+
+type LinkValue = {
+  _type: "link";
+  href?: unknown;
+};
+
+export function renderPortableText(blocks: PortableTextProps["value"]) {
   const components = {
     types: {
-      image: ({ value }) => {
+      image: ({ value }: PortableTextTypeComponentProps<ImageValue>) => {
         if (!value?.asset?._ref) {
           return null;
         }
@@ -26,7 +43,10 @@ export function renderPortableText(blocks) {
       },
     },
     marks: {
-      link: ({ children, value }) => {
+      link: ({
+        children,
+        value,
+      }: PortableTextMarkComponentProps<LinkValue>) => {
         const href = typeof value?.href === "string" ? value.href : "";
         if (!href) {
           return <>{children}</>;

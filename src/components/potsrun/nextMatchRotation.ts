@@ -16,10 +16,10 @@ export const ROTATION_ORDER = [
 ];
 
 // Base week that starts the rotation (CW12 should be index 0).
-export const ROTATION_BASE_WEEK = 12;
+const ROTATION_BASE_WEEK = 12;
 
 // Earliest year used as the rotation anchor.
-export const ROTATION_BASE_YEAR = 2025;
+const ROTATION_BASE_YEAR = 2025;
 
 // Normalize a location name for comparison.
 export function normalizeLocationName(name: string | undefined): string {
