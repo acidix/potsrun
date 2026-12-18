@@ -47,6 +47,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Unused files, exports & dependencies
+        run: npm run knip
+
       - name: Test
         run: npm test
 

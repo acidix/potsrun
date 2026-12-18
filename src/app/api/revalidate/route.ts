@@ -34,7 +34,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ body, message })
   } catch (err) {
     console.error(err)
-    return new Response(err.message, { status: 500 })
+    const message = err instanceof Error ? err.message : "Unknown error"
+    return new Response(message, { status: 500 })
   }
 }
 
