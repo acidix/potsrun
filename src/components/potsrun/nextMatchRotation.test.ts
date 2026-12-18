@@ -41,6 +41,30 @@ describe("getRotationIndex", () => {
   });
 });
 
+describe("getRotationIndex across year boundaries", () => {
+  it("continues the cycle through ISO week 53 into the new year", () => {
+    // 2026 has 53 ISO weeks
+    expect(getRotationIndex(52, 2026)).toBe(0);
+    expect(getRotationIndex(53, 2026)).toBe(1);
+    expect(getRotationIndex(1, 2027)).toBe(2);
+    expect(getRotationIndex(2, 2027)).toBe(3);
+  });
+
+  it("advances exactly one step for every consecutive week over several years", () => {
+    const weeksInYear = (year: number) =>
+      [2026, 2032].includes(year) ? 53 : 52;
+    let previous = getRotationIndex(12, 2025);
+
+    for (let year = 2025; year <= 2033; year++) {
+      for (let week = year === 2025 ? 13 : 1; week <= weeksInYear(year); week++) {
+        const current = getRotationIndex(week, year);
+        expect([year, week, current]).toEqual([year, week, (previous + 1) % 4]);
+        previous = current;
+      }
+    }
+  });
+});
+
 describe("findLocationByRotationIndex", () => {
   const locations = [
     { place: "BioCompany", lat: 52.4, lng: 13.0 },
