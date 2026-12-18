@@ -135,6 +135,24 @@ describe("NextMatch", () => {
     expect(items[1]).toHaveClass("is-current");
   });
 
+  it("lists consecutive skipped runs in one notice block", async () => {
+    mockData([
+      { date: thursday(0).toISOString(), skipEvent: true },
+      { date: thursday(1).toISOString(), skipEvent: true },
+    ]);
+
+    const { container } = render(<NextMatch />);
+
+    await screen.findByText("Nächster Donnerstagslauf");
+    const blocks = container.querySelectorAll(".next-match-notices");
+    expect(blocks).toHaveLength(1);
+    const notices = blocks[0].querySelectorAll(".next-match-notice");
+    expect(Array.from(notices, (n) => n.textContent)).toEqual([
+      `Kein Lauf am ${thursday(0).format("DD.MM.")}`,
+      `Kein Lauf am ${thursday(1).format("DD.MM.")}`,
+    ]);
+  });
+
   it("shows no skip notice when nothing is skipped", async () => {
     mockData([]);
 

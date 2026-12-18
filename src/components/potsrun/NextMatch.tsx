@@ -163,12 +163,16 @@ export default function NextMatch() {
                 <div className="content">
                   <div className="row align-items-center">
                     <div className="col-lg-5 col-md-5">
-                      {skippedBefore.map((run) => (
-                        <p className="next-match-notice" key={run.date}>
-                          Kein Lauf am {formatShortDate(run.date)}
-                          {run.reason && <> · {run.reason}</>}
-                        </p>
-                      ))}
+                      {skippedBefore.length > 0 && (
+                        <div className="next-match-notices">
+                          {skippedBefore.map((run) => (
+                            <p className="next-match-notice" key={run.date}>
+                              Kein Lauf am {formatShortDate(run.date)}
+                              {run.reason && <> · {run.reason}</>}
+                            </p>
+                          ))}
+                        </div>
+                      )}
                       <h2>Nächster Donnerstagslauf</h2>
                       <span className="sub-title">
                         {nextEvent.place ?? "Noch nicht klar"} -{" "}
