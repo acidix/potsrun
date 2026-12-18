@@ -101,7 +101,8 @@ set them in the **Vercel project settings** (see [Deployment](#deployment)).
 | `npm run build`     | Production build                                   |
 | `npm run start`     | Serve the production build locally                 |
 | `npm run lint`      | Run ESLint (`eslint-config-next`)                  |
-| `npm run typecheck` | Type-check with `tsc --noEmit`                     |
+| `npm run typecheck` | Type-check with `tsc --noEmit` (strict mode)       |
+| `npm run knip`      | Find unused files, exports and dependencies (Knip) |
 | `npm test`          | Run the Jest + Testing Library suite               |
 | `npm run test:watch`| Run tests in watch mode                            |
 | `npm run deploy`    | Deploy to Vercel production (maintainers only)     |
@@ -118,7 +119,7 @@ Preview and Development) with the same values as the GitHub Actions secrets —
 see [Environment variables](#environment-variables).
 
 Status is reported by the badges above: **Vercel** reflects the production
-deployment health, **CI** verifies lint, typecheck, tests and build, and
+deployment health, **CI** verifies lint, typecheck, unused code, tests and build, and
 **CodeQL** runs security analysis on every change to `main`.
 
 Dependabot keeps dependencies current and **auto-merges minor and patch

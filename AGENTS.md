@@ -37,7 +37,9 @@ Live site: https://www.potsrun.de.
 - `npm run dev`: Next.js dev server with Turbopack; needs Sanity env vars.
 - `npx sanity dev`: Launch the Sanity Studio defined in `sanity.config.ts`.
 - `npm run lint`: Run ESLint via `eslint-config-next`.
-- `npm run typecheck`: Run `tsc --noEmit`.
+- `npm run typecheck`: Run `tsc --noEmit` (`strict` is on).
+- `npm run knip`: Report unused files, exports and dependencies; config in
+  `knip.json` (one-off root scripts are ignored there).
 - `npm test`: Run the Jest + Testing Library suite once.
 - `npm run test:watch`: Run Jest in watch mode during development.
 - `npm run build`: Optimized production build; verify before requesting review.
@@ -45,7 +47,7 @@ Live site: https://www.potsrun.de.
 - `npm run deploy`: Deploy to Vercel production; maintainers only.
 
 **Before proposing any change, run `npm run lint`, `npm run typecheck`,
-`npm test`, and `npm run build`.** All four must pass.
+`npm run knip`, `npm test`, and `npm run build`.** All five must pass.
 
 ## Coding Style & Naming Conventions
 
@@ -100,7 +102,8 @@ The exact protection settings are applied by `scripts/setup-github.sh`.
 
 ## CI/CD & Security
 
-- `.github/workflows/ci.yml`: lint + typecheck + test + build on PRs and `main`.
+- `.github/workflows/ci.yml`: lint + typecheck + knip + test + build on PRs and
+  `main`.
 - `.github/workflows/codeql.yml`: CodeQL `security-and-quality` analysis on PRs,
   `main`, and a weekly schedule.
 - `.github/workflows/dependency-review.yml`: blocks PRs introducing

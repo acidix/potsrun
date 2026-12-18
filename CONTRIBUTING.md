@@ -69,6 +69,7 @@ We follow [GitHub flow](https://docs.github.com/get-started/using-github/github-
    ```bash
    npm run lint
    npm run typecheck
+   npm run knip
    npm test
    npm run build
    ```
