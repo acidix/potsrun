@@ -6,11 +6,8 @@ import moment from "moment-timezone";
 // The 4-week cycle is defined by ROTATION_ORDER. This module is intentionally
 // free of React and network dependencies so it can be unit-tested in isolation.
 
-// Explicit rotation order - this defines the 4-week cycle.
-// Index 0 = week 12, 16, 20... (BioCompany)
-// Index 1 = week 13, 17, 21... (Meilenweit)
-// Index 2 = week 14, 18, 22... (Weberplatz)
-// Index 3 = week 15, 19, 23... (Dampfmaschinenhaus)
+// Explicit rotation order - this defines the 4-week cycle, counted in
+// consecutive weeks from ISO week 12 of 2025 (BioCompany) onwards.
 export const ROTATION_ORDER = [
   "BioCompany",
   "Meilenweit",
@@ -33,20 +30,26 @@ export function normalizeLocationName(name: string | undefined): string {
     .replace(/[^a-z0-9]/g, "");
 }
 
-// Get the rotation index (0-3) for a given ISO week number.
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+// UTC timestamp of the Thursday in the given ISO week.
+function isoWeekThursday(weekNumber: number, year: number): number {
+  const jan4 = Date.UTC(year, 0, 4);
+  const jan4Weekday = (new Date(jan4).getUTCDay() + 6) % 7;
+  const week1Monday = jan4 - jan4Weekday * MS_PER_DAY;
+  return week1Monday + ((weekNumber - 1) * 7 + 3) * MS_PER_DAY;
+}
+
+// Get the rotation index (0-3) for a given ISO week number. Weeks are counted
+// continuously, so years with 53 ISO weeks do not repeat a location.
 export function getRotationIndex(weekNumber: number, year?: number): number {
-  const baseYear = ROTATION_BASE_YEAR;
-  const baseWeek = ROTATION_BASE_WEEK;
+  const weeksDiff = Math.round(
+    (isoWeekThursday(weekNumber, year ?? ROTATION_BASE_YEAR) -
+      isoWeekThursday(ROTATION_BASE_WEEK, ROTATION_BASE_YEAR)) /
+      (7 * MS_PER_DAY),
+  );
 
-  let weeksDiff = 0;
-  if (year !== undefined && year !== baseYear) {
-    const yearsDiff = year - baseYear;
-    weeksDiff += yearsDiff * 52;
-  }
-  weeksDiff += weekNumber - baseWeek;
-
-  const offset = ((weeksDiff % 4) + 4) % 4;
-  return offset;
+  return ((weeksDiff % 4) + 4) % 4;
 }
 
 // Match a location name against the rotation order.
