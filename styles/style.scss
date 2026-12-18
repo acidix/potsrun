@@ -707,6 +707,24 @@ Next Match Area CSS
         z-index: -1;
     }
 }
+.next-match-notices {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 18px;
+    padding: 10px 16px 10px 14px;
+    border-left: 3px solid $main-color;
+    background-color: rgba($main-color, .12);
+}
+.next-match-notice {
+    margin-bottom: 0;
+    color: $white-color;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
 .next-match-image {
     width: 100%;
     height: 100%;
@@ -784,6 +802,27 @@ Next Match Area CSS
         background-color: $main-color;
 
         .date {
+            color: $white-color;
+        }
+    }
+    &.is-skipped {
+        background-image: repeating-linear-gradient(135deg, rgba($white-color, .07) 0 1px, transparent 1px 8px);
+
+        h3 {
+            color: rgba($optional-color, .55);
+
+            s {
+                text-decoration-thickness: 1px;
+            }
+        }
+        .skipped-label {
+            display: block;
+            margin-top: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.2;
+            letter-spacing: .1em;
+            text-transform: uppercase;
             color: $white-color;
         }
     }

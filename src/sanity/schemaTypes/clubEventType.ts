@@ -15,7 +15,8 @@ export const clubEventType = defineType({
     defineField({
         name: 'place',
         type: 'reference',
-        to: [{type: 'location'}]
+        to: [{type: 'location'}],
+        hidden: ({document}) => document?.skipEvent === true,
     }),
     defineField({
       name: 'remarks',
@@ -23,22 +24,33 @@ export const clubEventType = defineType({
     }),
     defineField({
       name: 'skipEvent',
-      title: 'Skip this event',
+      title: 'Lauf fällt aus',
       type: 'boolean',
-      description: 'If enabled, this event will be skipped and the schedule advances one week.',
+      description:
+        'Cancels the club run on this day, including runs that only come from the rotation. Only the date is needed.',
       initialValue: false,
+    }),
+    defineField({
+      name: 'skipReason',
+      title: 'Grund',
+      type: 'string',
+      description: 'Optional, shown on the website (e.g. "Weihnachten").',
+      hidden: ({document}) => document?.skipEvent !== true,
     }),
   ],
   preview: {
     select: {
       title: 'date',
-      location: 'place.name'
+      location: 'place.name',
+      skipEvent: 'skipEvent',
+      skipReason: 'skipReason',
     },
     prepare(selection) {
-      const {title, location} = selection
+      const {title, location, skipEvent, skipReason} = selection
+      const skipped = skipReason ? `fällt aus (${skipReason})` : 'fällt aus'
       return {
         title: (moment(title)).format('DD.MM.YYYY HH:mm:ss'),
-        subtitle: location ? location : 'unknown'
+        subtitle: skipEvent ? skipped : location ? location : 'unknown'
       }
     }
   },

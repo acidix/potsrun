@@ -604,6 +604,25 @@ Next Match Area CSS
   z-index: -1;
 }
 
+.next-match-notices {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 18px;
+  padding: 10px 16px 10px 14px;
+  border-left: 3px solid #1f9ed9;
+  background-color: rgba(31, 158, 217, 0.12);
+}
+.next-match-notice {
+  margin-bottom: 0;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
 .next-match-image {
   width: 100%;
   height: 100%;
@@ -668,6 +687,25 @@ Next Match Area CSS
   background-color: #1f9ed9;
 }
 .next-locations-item.is-current .date {
+  color: #ffffff;
+}
+.next-locations-item.is-skipped {
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 8px);
+}
+.next-locations-item.is-skipped h3 {
+  color: rgba(198, 198, 198, 0.55);
+}
+.next-locations-item.is-skipped h3 s {
+  text-decoration-thickness: 1px;
+}
+.next-locations-item.is-skipped .skipped-label {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: #ffffff;
 }
 

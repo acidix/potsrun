@@ -1,5 +1,8 @@
+import moment from "moment-timezone";
 import {
+  BERLIN_TIMEZONE,
   ROTATION_ORDER,
+  buildSchedule,
   findLocationByRotationIndex,
   getRotationIndex,
   normalizeLocationName,
@@ -95,5 +98,120 @@ describe("findLocationByRotationIndex", () => {
     const unknown = [{ place: "Alpha" }, { place: "Beta" }];
     expect(findLocationByRotationIndex(unknown, 0)?.place).toBe("Alpha");
     expect(findLocationByRotationIndex([], 0)).toBeNull();
+  });
+});
+
+describe("buildSchedule", () => {
+  const locations = [
+    { place: "BioCompany", lat: 1, lng: 1 },
+    { place: "Meilenweit", lat: 2, lng: 2 },
+    { place: "Weberplatz", lat: 3, lng: 3 },
+    { place: "Dampfmaschinenhaus", lat: 4, lng: 4 },
+  ];
+  // Thursday 04.06.2026 is ISO week 23 -> rotation index 3
+  const firstThursday = moment.tz("2026-06-04 19:00", BERLIN_TIMEZONE);
+  const berlinDay = (date: string) =>
+    moment(date).tz(BERLIN_TIMEZONE).format("YYYY-MM-DD");
+
+  it("follows the rotation when there are no events", () => {
+    const runs = buildSchedule(firstThursday, 4, [], locations);
+
+    expect(runs.map((r) => r.place)).toEqual([
+      "Dampfmaschinenhaus",
+      "BioCompany",
+      "Meilenweit",
+      "Weberplatz",
+    ]);
+    expect(runs.map((r) => berlinDay(r.date))).toEqual([
+      "2026-06-04",
+      "2026-06-11",
+      "2026-06-18",
+      "2026-06-25",
+    ]);
+    expect(runs.every((r) => !r.skipped)).toBe(true);
+  });
+
+  it("skips a rotation week from a date-only entry and keeps its place", () => {
+    // Midnight Berlin time is the previous day in UTC
+    const runs = buildSchedule(
+      firstThursday,
+      4,
+      [
+        {
+          date: "2026-06-10T22:00:00Z",
+          skipEvent: true,
+          skipReason: "  Stadtlauf ",
+        },
+      ],
+      locations,
+    );
+
+    expect(runs[1]).toMatchObject({
+      place: "BioCompany",
+      skipped: true,
+      reason: "Stadtlauf",
+    });
+    expect(runs.filter((r) => r.skipped)).toHaveLength(1);
+    expect(runs[2].place).toBe("Meilenweit");
+  });
+
+  it("handles consecutive skips and skips beyond next week", () => {
+    const runs = buildSchedule(
+      firstThursday,
+      4,
+      [
+        { date: "2026-06-04T17:00:00Z", skipEvent: true },
+        { date: "2026-06-11T17:00:00Z", skipEvent: true },
+        { date: "2026-06-25T17:00:00Z", skipEvent: true },
+      ],
+      locations,
+    );
+
+    expect(runs.map((r) => r.skipped)).toEqual([true, true, false, true]);
+    expect(runs[0].reason).toBeUndefined();
+  });
+
+  it("uses an explicit event on the same day instead of the rotation", () => {
+    const runs = buildSchedule(
+      firstThursday,
+      2,
+      [{ date: "2026-06-11T16:30:00Z", place: "Sanssouci", lat: 9, lng: 9 }],
+      locations,
+    );
+
+    expect(runs[1]).toMatchObject({
+      date: "2026-06-11T16:30:00Z",
+      place: "Sanssouci",
+      lat: 9,
+      skipped: false,
+    });
+  });
+
+  it("ignores events on other weekdays", () => {
+    const runs = buildSchedule(
+      firstThursday,
+      2,
+      [{ date: "2026-06-08T17:00:00Z", place: "Montag", skipEvent: true }],
+      locations,
+    );
+
+    expect(runs.map((r) => r.place)).toEqual([
+      "Dampfmaschinenhaus",
+      "BioCompany",
+    ]);
+    expect(runs.some((r) => r.skipped)).toBe(false);
+  });
+
+  it("still reports skips when no locations are known", () => {
+    const runs = buildSchedule(
+      firstThursday,
+      2,
+      [{ date: "2026-06-04T17:00:00Z", skipEvent: true }],
+      [],
+    );
+
+    expect(runs).toEqual([
+      expect.objectContaining({ skipped: true, place: undefined }),
+    ]);
   });
 });
