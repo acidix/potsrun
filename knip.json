@@ -1,0 +1,4 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": ["migrate-blogger-to-sanity.js", "test-sanity.js"]
+}

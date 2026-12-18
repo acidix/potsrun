@@ -1,6 +1,6 @@
 import {createClient, type QueryParams, type QueryWithoutParams} from 'next-sanity'
 import { apiVersion, dataset, projectId } from '../env'
-import imageUrlBuilder from '@sanity/image-url'
+import imageUrlBuilder, {type SanityImageSource} from '@sanity/image-url'
 
 
 export const client = createClient({
@@ -31,11 +31,13 @@ export async function sanityFetch<const QueryString extends string>({
   })
 }
 
-export function urlFor(source) {
+export function urlFor(source: SanityImageSource) {
   return builder.image(source)
 }
 
-export function blocksToText(blocks, preview_length?: number) {
+type TextBlock = {children?: {text?: string}[]}
+
+export function blocksToText(blocks: TextBlock[], preview_length?: number) {
   const resp = blocks
     .map(block => block.children?.map(child => child.text).join(''))
 
