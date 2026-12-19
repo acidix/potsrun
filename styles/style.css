@@ -609,7 +609,8 @@ Next Match Area CSS
 }
 .next-match-time.is-changed {
   display: inline-block;
-  padding: 2px 6px;
+  padding: 0 7px;
+  line-height: 1.5;
   border-radius: 3px;
   background-color: #1f9ed9;
   color: #000000;
