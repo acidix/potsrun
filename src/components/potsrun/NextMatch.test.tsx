@@ -80,6 +80,37 @@ describe("NextMatch", () => {
     ).toHaveTextContent("Testplatz");
   });
 
+  it("shows the regular meeting time next to the date", async () => {
+    mockData([]);
+
+    const { container } = render(<NextMatch />);
+
+    await screen.findByText("Nächster Donnerstagslauf");
+    const time = container.querySelector(".next-match-time");
+    expect(time).toHaveTextContent("19:00 Uhr");
+    expect(time).not.toHaveClass("is-changed");
+    expect(container.querySelector("h2 + .sub-title")).toHaveTextContent(
+      `${thursday(0).format("DD.MM.YYYY")}, 19:00 Uhr`,
+    );
+  });
+
+  it("highlights a meeting time that differs from the regular one", async () => {
+    mockData([
+      {
+        place: "Testplatz",
+        date: thursday(0).clone().hour(18).minute(30).toISOString(),
+      },
+    ]);
+
+    const { container } = render(<NextMatch />);
+
+    await screen.findByText("Nächster Donnerstagslauf");
+    const time = container.querySelector(".next-match-time");
+    expect(time).toHaveTextContent("18:30 Uhr");
+    expect(time).toHaveClass("is-changed");
+    expect(time).toHaveAttribute("title", "Abweichende Uhrzeit");
+  });
+
   it("falls back to the rotation when there are no events", async () => {
     mockData([]);
 
