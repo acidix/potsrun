@@ -83,6 +83,18 @@ export function findLocationByRotationIndex<T extends { place?: string }>(
 
 export const BERLIN_TIMEZONE = "Europe/Berlin";
 
+// Regular meeting time of the Thursday club run, Berlin time.
+export const DEFAULT_RUN_TIME = { hour: 19, minute: 0 };
+
+// Whether a run starts at the regular meeting time (Berlin time).
+export function isDefaultRunTime(date: string): boolean {
+  const start = moment(date).tz(BERLIN_TIMEZONE);
+  return (
+    start.hour() === DEFAULT_RUN_TIME.hour &&
+    start.minute() === DEFAULT_RUN_TIME.minute
+  );
+}
+
 export type ClubEvent = {
   date: string;
   place?: string;

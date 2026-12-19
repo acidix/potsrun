@@ -3,6 +3,7 @@ import {
   BERLIN_TIMEZONE,
   ROTATION_ORDER,
   buildSchedule,
+  isDefaultRunTime,
   findLocationByRotationIndex,
   getRotationIndex,
   normalizeLocationName,
@@ -213,5 +214,18 @@ describe("buildSchedule", () => {
     expect(runs).toEqual([
       expect.objectContaining({ skipped: true, place: undefined }),
     ]);
+  });
+});
+
+describe("isDefaultRunTime", () => {
+  it("accepts 19:00 Berlin time in winter and summer", () => {
+    expect(isDefaultRunTime("2026-12-24T18:00:00Z")).toBe(true);
+    expect(isDefaultRunTime("2026-06-04T17:00:00Z")).toBe(true);
+  });
+
+  it("rejects any other start time", () => {
+    expect(isDefaultRunTime("2026-12-24T17:30:00Z")).toBe(false);
+    expect(isDefaultRunTime("2026-12-24T19:00:00Z")).toBe(false);
+    expect(isDefaultRunTime("2026-12-23T23:00:00Z")).toBe(false);
   });
 });

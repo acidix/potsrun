@@ -11,7 +11,9 @@ import {
 } from "../../sanity/lib/queries";
 import {
   BERLIN_TIMEZONE,
+  DEFAULT_RUN_TIME,
   buildSchedule,
+  isDefaultRunTime,
   type ClubEvent,
   type ScheduledRun,
 } from "./nextMatchRotation";
@@ -19,7 +21,13 @@ import {
 // Get next Thursday at 19:00 Berlin time
 function getNextThursdayBerlin(): moment.Moment {
   const now = moment().tz(BERLIN_TIMEZONE);
-  const nextThursday = now.clone().day(4).hour(19).minute(0).second(0);
+  const nextThursday = now
+    .clone()
+    .day(4)
+    .hour(DEFAULT_RUN_TIME.hour)
+    .minute(DEFAULT_RUN_TIME.minute)
+    .second(0)
+    .millisecond(0);
 
   if (nextThursday.isBefore(now)) {
     nextThursday.add(7, "days");
@@ -147,6 +155,8 @@ export default function NextMatch() {
     );
   }
 
+  const isChangedTime = !isDefaultRunTime(nextEvent.date);
+
   const longestStripPlace = stripRuns.reduce(
     (longest, run) =>
       (run.place ?? "").length > longest.length ? run.place ?? "" : longest,
@@ -176,9 +186,21 @@ export default function NextMatch() {
                       <h2>Nächster Donnerstagslauf</h2>
                       <span className="sub-title">
                         {nextEvent.place ?? "Noch nicht klar"} -{" "}
-                        {moment(nextEvent.date)
-                          .tz(BERLIN_TIMEZONE)
-                          .format("DD.MM.YYYY")}
+                        <span className="next-match-when">
+                          {moment(nextEvent.date)
+                            .tz(BERLIN_TIMEZONE)
+                            .format("DD.MM.YYYY")}
+                          ,{" "}
+                          <span
+                            className={`next-match-time${isChangedTime ? " is-changed" : ""}`}
+                            title={isChangedTime ? "Abweichende Uhrzeit" : undefined}
+                          >
+                            {moment(nextEvent.date)
+                              .tz(BERLIN_TIMEZONE)
+                              .format("HH:mm")}{" "}
+                            Uhr
+                          </span>
+                        </span>
                       </span>
                     </div>
 
